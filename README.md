@@ -1,29 +1,44 @@
 # BugDex
 
-## Run it on your computer
-1. Install Node.js 18 or newer.
-2. In this folder run: `npm install`
-3. Set your Claude API key, then start:
-   - Mac/Linux: `ANTHROPIC_API_KEY=sk-ant-... npm start`
-   - Windows PowerShell: `$env:ANTHROPIC_API_KEY="sk-ant-..."; npm start`
-4. Open http://localhost:3000
+Folder layout (must be exactly like this in your GitHub repository):
+```
+public/index.html
+server.js
+package.json
+README.md
+```
 
-## Put it on Render (so you can use it on your phone)
-1. Put this folder in a GitHub repository.
-2. On render.com: New > Web Service > pick the repo.
-3. Build command: `npm install`   Start command: `npm start`
-4. Under Environment, add `ANTHROPIC_API_KEY` (your key). Optional: `DAILY_LIMIT` (default 40 requests per visitor per day) and `MODEL`.
-5. Open the https address Render gives you on your phone. The camera only works on https.
-   Tip: in your phone browser use Share > Add to Home Screen.
+## What the server does
+- Serves the game.
+- Sends scans and market searches to an AI service (Groq, Claude or Gemini).
+- Accounts (username + password), saved progress, friends and live friend matches.
 
-## What works here
-Scanning, stats, market, the arena, battles against the computer, selling, plants.
-Your collection and coins are saved in that phone's browser only.
+## Settings on Render (Environment tab)
+| Name | What | Needed? |
+|---|---|---|
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Your Groq key and model (see below) | for scanning |
+| `DATABASE_URL` | Free Neon database address (see below) | **yes, for accounts** |
+| `SESSION_SECRET` | Any long random text, 30+ characters. Keep it private. | **yes** |
+| `PROVIDER`, `DAILY_LIMIT` | Optional | no |
 
-## What does not work here
-Accounts, friends and live matches. Those use claude.ai features and need your own login system,
-a database and a WebSocket server. Ask for them as a next step.
+Groq values: `AI_BASE_URL` = `https://api.groq.com/openai/v1`, `AI_MODEL` = `meta-llama/llama-4-scout-17b-16e-instruct`.
+Claude: `ANTHROPIC_API_KEY` (+ optional `MODEL`). Gemini: `GEMINI_API_KEY`.
 
-## Cost
-Every scan and market search is one Claude API call billed to your key. Lower `DAILY_LIMIT` to cap spending.
-Render's free plan sleeps when idle, so the first load can take about a minute.
+## Free database (so accounts are not forgotten)
+Render's free server forgets everything whenever it restarts or sleeps, so accounts need a database outside it.
+1. Go to neon.tech and sign up (free, no card).
+2. Create a project. Copy the **connection string** (starts with `postgresql://`).
+3. In Render, add it as `DATABASE_URL`. Also add `SESSION_SECRET`.
+4. Deploy. The table is created automatically.
+
+## Check it works
+Open `https://YOUR-SITE.onrender.com/api/status`:
+- `"database":"ok"` means accounts will be kept.
+- `"database":"memory only..."` means `DATABASE_URL` is missing, so accounts vanish on restart.
+- `"database":"ERROR..."` means the address is wrong. Copy it again from Neon.
+Then open `/api/test`: you should see `{"ok":true}` (that checks the AI key).
+
+## Good to know
+- There is no email, so a forgotten password cannot be recovered.
+- Live matches need both players to have the game open at the same time.
+- Progress made while logged out is lost when the game closes. Creating an account keeps it.
